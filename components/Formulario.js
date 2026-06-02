@@ -1,26 +1,55 @@
-import React, { useState } from 'react'
-import { View, Text, Modal, SafeAreaView, ScrollView, Pressable, TextInput, StyleSheet } from 'react-native'
+import React, { useState } from 'react';
+import { View, Text, Modal, SafeAreaView, ScrollView, Pressable, TextInput, StyleSheet, Alert } from 'react-native';
 
-const Formulario = ({ modalVisible, setModalVisible }) => {  
-  const [paciente, setPaciente] = useState('')
-  const [propietario, setPropietario] = useState('')
-  const [email, setEmail] = useState('')
-  const [telefono, setTelefono] = useState('')
-  const [fecha, setFecha] = useState('')
-  const [sintomas, setSintomas] = useState('')
+// 1. Configuración de Parámetros (Props)
+const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {  
+  const [paciente, setPaciente] = useState('');
+  const [propietario, setPropietario] = useState('');
+  const [email, setEmail] = useState('');
+  const [telefono, setTelefono] = useState('');
+  const [fecha, setFecha] = useState('');
+  const [sintomas, setSintomas] = useState('');
+
+  const handlerCita = () => {
+      if([paciente, propietario, email, telefono, fecha, sintomas].includes('')){
+        Alert.alert('Error', 'Todos los campos son obligatorios');
+        return;
+      }
+
+      const nuevoPaciente = {
+        id: Date.now().toString(),
+        paciente,
+        propietario,
+        email,
+        telefono,
+        fecha,
+        sintomas
+      };
+
+      setPacientes([...pacientes, nuevoPaciente]);
+
+   
+      setPaciente('');
+      setPropietario('');
+      setEmail('');
+      setTelefono('');
+      setFecha('');
+      setSintomas('');
+
+
+      cerrarModal();
+  }
 
   return (
     <Modal visible={modalVisible} animationType="slide"> 
       <SafeAreaView style={styles.formulario}>
-        <ScrollView
-        keyboardShouldPersistTaps="handled"
-        >
+        <ScrollView keyboardShouldPersistTaps="handled">
          
           <Text style={styles.titulo}>Nueva Cita</Text>
 
           <Pressable
             style={styles.btnCancelar}
-            onPress={() => setModalVisible(false)}  
+            onPress={cerrarModal}  
           >
             <Text style={styles.btnCancelarTexto}>X Cancelar</Text>
           </Pressable>
@@ -34,6 +63,8 @@ const Formulario = ({ modalVisible, setModalVisible }) => {
               value={paciente}
               onChangeText={setPaciente}
               maxLength={20}
+              keyboardType="default"
+              autoCapitalize="words" 
             />
           </View>
 
@@ -46,6 +77,8 @@ const Formulario = ({ modalVisible, setModalVisible }) => {
               value={propietario}
               onChangeText={setPropietario}
               maxLength={30}
+              keyboardType="default"
+              autoCapitalize="words" 
             />
           </View>
 
@@ -58,8 +91,9 @@ const Formulario = ({ modalVisible, setModalVisible }) => {
               value={email}
               onChangeText={setEmail}
               maxLength={50}
-              keyboardType="email-address"
-              autoCapitalize="none"
+              keyboardType="email-address" 
+              autoCapitalize="none" 
+              autoCorrect={false} 
             />
           </View>
 
@@ -72,21 +106,21 @@ const Formulario = ({ modalVisible, setModalVisible }) => {
               value={telefono}
               onChangeText={setTelefono}
               maxLength={10}
-              keyboardType="phone-pad"
+              keyboardType="phone-pad" 
             />
           </View>
 
           <View style={styles.campo}>
             <Text style={styles.label}>Fecha Alta</Text>
             <TextInput
-              style={styles.input}
-              placeholder="DD/MM/YYYY"
-              placeholderTextColor={'#666'}
-              value={fecha}
-              onChangeText={setFecha}
-              maxLength={10}
-              keyboardType="numeric"
-            />
+                style={styles.input}
+                placeholder="DD/MM/YYYY"
+                placeholderTextColor={'#666'}
+                value={fecha}
+                onChangeText={setFecha}
+                maxLength={10}
+                keyboardType="numbers-and-punctuation" 
+              />
           </View>
 
           <View style={styles.campo}>
@@ -100,10 +134,12 @@ const Formulario = ({ modalVisible, setModalVisible }) => {
               maxLength={200}
               multiline={true}
               numberOfLines={4}
+              keyboardType="default"
+              autoCapitalize="sentences" 
             />
           </View>
 
-          <Pressable style={styles.btnGuardar}>
+          <Pressable style={styles.btnGuardar} onPress={handlerCita}>
             <Text style={styles.btnGuardarTexto}>Guardar Cita</Text>
           </Pressable>
 
@@ -114,40 +150,26 @@ const Formulario = ({ modalVisible, setModalVisible }) => {
 }
 
 const styles = StyleSheet.create({
-  formulario: {
-    backgroundColor: "#6D28D9",
-    flex: 1,
-  },
   titulo: {
     fontSize: 30,
-    fontWeight: '700',
-    textAlign: 'center',
+    fontWeight: "600",
+    textAlign: "center",
     marginTop: 30,
-    color: '#FFF',
+    color: "#FFF",
   },
-  btnCancelar: {
-    marginVertical: 10,
-    marginHorizontal: 30,
-    backgroundColor: '#5B21B6',
-    borderRadius: 10,
-    padding: 15,
-    alignItems: 'center',
-  },
-  btnCancelarTexto: {
-    color: '#FFF',
-    fontSize: 16,
-    fontWeight: '600',
+  tituloBold: {
+    fontWeight: "900",
   },
   campo: {
     marginTop: 10,
     marginHorizontal: 30,
   },
   label: {
-    color: "#ffffff",
+    color: "#FFF",
     marginBottom: 10,
     marginTop: 15,
     fontSize: 20,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   input: {
     backgroundColor: "#FFF",
@@ -156,21 +178,40 @@ const styles = StyleSheet.create({
   },
   inputSintomas: {
     height: 100,
-    textAlignVertical: 'top',
+    textAlignVertical: 'top', // Alinea el texto multilínea arriba en Android
+  },
+  formulario: {
+    backgroundColor: "#6D28D9",
+    flex: 1,
+  },
+  btnCancelar: {
+    marginVertical: 30,
+    backgroundColor: "#5827A4",
+    marginHorizontal: 30,
+    padding: 15,
+    borderRadius: 10,
+  },
+  btnCancelarTexto: {
+    color: "#FFF",
+    textAlign: "center",
+    fontWeight: "900",
+    fontSize: 16,
+    textTransform: "uppercase",
   },
   btnGuardar: {
-    marginVertical: 30,
+    marginVertical: 50,
+    backgroundColor: "#F59E0B",
+    paddingVertical: 15,
     marginHorizontal: 30,
-    backgroundColor: '#F59E0B',
     borderRadius: 10,
-    padding: 15,
-    alignItems: 'center',
   },
   btnGuardarTexto: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: '700',
+    color: "#5827A4",
+    textAlign: "center",
+    fontWeight: "900",
+    fontSize: 16,
+    textTransform: "uppercase",
   },
-})
+});
 
-export default Formulario
+export default Formulario;

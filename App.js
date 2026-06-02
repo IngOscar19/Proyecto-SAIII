@@ -5,6 +5,11 @@ import Formulario from './components/Formulario';
 
 export default function App() {
   const [modalVisible, setModalVisible] = useState(false);
+  const [pacientes, setPacientes] = useState([]);
+
+  const cerrarModal = () => {
+    setModalVisible(false);
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -22,11 +27,15 @@ export default function App() {
         <Text style={styles.btnTextoNuevaCita}>Nueva Cita</Text>
       </Pressable>
 
-      {/* El modal ahora vive dentro de Formulario */}
-      <Formulario
-        modalVisible={modalVisible}
-        setModalVisible={setModalVisible}
-      />
+      {/* Renderizado condicional del Formulario */}
+      {modalVisible && (
+        <Formulario
+          modalVisible={modalVisible}
+          cerrarModal={cerrarModal}
+          pacientes={pacientes}
+          setPacientes={setPacientes}
+        />
+      )}
 
     </SafeAreaView>
   );
