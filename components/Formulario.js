@@ -1,8 +1,11 @@
 import { View, Text, Modal, SafeAreaView, Pressable, TextInput, StyleSheet, Alert, ScrollView, Platform } from 'react-native'
-import React, { useState, createElement } from 'react'
+import React, { useState, useEffect, createElement } from 'react'
 import DateTimePicker from '@react-native-community/datetimepicker'
 
-const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {
+// ─── Paso 1 ───────────────────────────────────────────────────────────────────
+// Se recibe `pacienteObj` (el paciente seleccionado desde App.js) y
+// `setPacienteObj` para limpiarlo al cerrar.
+const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes, pacienteObj, setPacienteObj }) => {
   const [id, setId] = useState("")
   const [paciente, setPaciente] = useState("")
   const [propietario, setPropietario] = useState("")
@@ -10,12 +13,29 @@ const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {
   const [telefono, setTelefono] = useState("")
   const [fecha, setFecha] = useState("")
   const [sintomas, setSintomas] = useState("")
-  
+
   // Estados para el DatePicker nativo (iOS/Android)
   const [selectedDate, setSelectedDate] = useState(new Date())
   const [showPicker, setShowPicker] = useState(false)
 
-  // 1. Ciclo de Limpieza de la Interfaz
+  // ── Paso 1-A: Detección del modo Editar ─────────────────────────────────────
+  // Cuando `pacienteObj` llega con un id válido, precargamos todos los campos.
+  useEffect(() => {
+    if (pacienteObj?.id) {
+      setId(pacienteObj.id)
+      setPaciente(pacienteObj.paciente)
+      setPropietario(pacienteObj.propietario)
+      setEmail(pacienteObj.email)
+      setTelefono(pacienteObj.telefono)
+      setFecha(pacienteObj.fecha)
+      setSintomas(pacienteObj.sintomas)
+    }
+  }, [pacienteObj])
+
+  // Indicador booleano para saber si estamos en modo edición
+  const esModoEdicion = !!id
+
+  // ── Ciclo de Limpieza de la Interfaz ────────────────────────────────────────
   const cerrarYLimpiar = () => {
     setId("")
     setPaciente("")
@@ -26,34 +46,47 @@ const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {
     setSintomas("")
     setSelectedDate(new Date())
     setShowPicker(false)
+    // Limpiamos también el paciente global para que el formulario no
+    // recargue datos viejos la próxima vez que se abra en modo "nuevo".
+    setPacienteObj({})
     cerrarModal()
   }
 
+  // ── Paso 1-B: Guardado dependiente del ID ───────────────────────────────────
   const handleCita = () => {
     if ([paciente, propietario, email, telefono, fecha, sintomas].includes("")) {
       Alert.alert("Error", "Todos los campos son obligatorios")
       return
     }
 
-    // 2. Estructura del Objeto Nuevo
-    const nuevoPaciente = {
-      id: Date.now().toString(),
-      paciente,
-      propietario,
-      email,
-      telefono,
-      fecha,
-      sintomas,
+    if (esModoEdicion) {
+      // MODO EDITAR: recorremos la lista y reemplazamos el registro que
+      // coincide exactamente con el id editado.
+      const pacientesActualizados = pacientes.map((p) =>
+        p.id === id
+          ? { id, paciente, propietario, email, telefono, fecha, sintomas }
+          : p
+      )
+      setPacientes(pacientesActualizados)
+    } else {
+      // MODO NUEVO: insertamos el registro al final del arreglo.
+      const nuevoPaciente = {
+        id: Date.now().toString(),
+        paciente,
+        propietario,
+        email,
+        telefono,
+        fecha,
+        sintomas,
+      }
+      setPacientes([...pacientes, nuevoPaciente])
     }
 
-    // 3. Actualización Inmutable
-    setPacientes([...pacientes, nuevoPaciente])
     cerrarYLimpiar()
   }
 
   // Manejador para iOS/Android
   const onChangeNative = (event, selected) => {
-    // En Android, el modal se cierra al seleccionar. En iOS se queda abierto hasta que el usuario toca fuera.
     if (Platform.OS === 'android') {
       setShowPicker(false)
     }
@@ -92,8 +125,13 @@ const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {
     <Modal animationType="slide" visible={modalVisible}>
       <SafeAreaView style={styles.formulario}>
         <ScrollView>
+
+          {/* ── Paso 1-A: Título dinámico según el modo ── */}
           <Text style={styles.titulo}>
-            Nueva <Text style={styles.tituloBold}>Cita</Text>
+            {esModoEdicion
+              ? <>Editar <Text style={styles.tituloBold}>Paciente</Text></>
+              : <>Nueva <Text style={styles.tituloBold}>Cita</Text></>
+            }
           </Text>
 
           <Pressable style={styles.btnCancelar} onPress={cerrarYLimpiar}>
@@ -122,8 +160,7 @@ const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {
 
           <View style={styles.campo}>
             <Text style={styles.label}>Fecha Alta</Text>
-            
-            {/* Lógica Multiplataforma: Renderiza HTML5 en Web, DatePicker Nativo en Móvil */}
+
             {Platform.OS === 'web' ? (
               <RenderWebDatePicker />
             ) : (
@@ -134,14 +171,14 @@ const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {
                   </Text>
                   <Text style={styles.iconoCalendario}>📅</Text>
                 </Pressable>
-                
+
                 {showPicker && (
                   <DateTimePicker
                     value={selectedDate}
                     mode="date"
                     display={Platform.OS === 'ios' ? 'spinner' : 'default'}
                     onChange={onChangeNative}
-                    textColor="#FFF" // Opcional para iOS oscuro
+                    textColor="#FFF"
                   />
                 )}
               </>
@@ -153,9 +190,13 @@ const Formulario = ({ modalVisible, cerrarModal, pacientes, setPacientes }) => {
             <TextInput style={[styles.input, { height: 100, textAlignVertical: 'top' }]} placeholder="Describe los síntomas" placeholderTextColor="#9ca3af" multiline numberOfLines={4} value={sintomas} onChangeText={setSintomas} />
           </View>
 
+          {/* ── Paso 1-A: Texto del botón dinámico según el modo ── */}
           <Pressable style={styles.btnNuevaCita} onPress={handleCita}>
-            <Text style={styles.btnNuevaCitaTexto}>Guardar Cita</Text>
+            <Text style={styles.btnNuevaCitaTexto}>
+              {esModoEdicion ? "Editar Paciente" : "Guardar Cita"}
+            </Text>
           </Pressable>
+
         </ScrollView>
       </SafeAreaView>
     </Modal>

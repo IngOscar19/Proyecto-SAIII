@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, SafeAreaView, Pressable, FlatList } from 'react-native';
 import Formulario from './components/Formulario';
 import Paciente from './components/Paciente';
+import InformacionPaciente from './components/InformacionPaciente';
 
 export default function App() {
   const [modalVisible, setModalVisible] = useState(false);
@@ -18,12 +19,24 @@ export default function App() {
         <Text style={styles.tituloBold}>Veterinaria</Text>
       </Text>
 
+     
       <Formulario
         modalVisible={modalVisible}
         cerrarModal={cerrarModal}
         pacientes={pacientes}
         setPacientes={setPacientes}
+        pacienteObj={paciente}       
+        setPacienteObj={setPaciente}  
       />
+
+      
+      {modalPaciente && (
+        <InformacionPaciente
+          paciente={paciente}
+          setPaciente={setPaciente}
+          setModalPaciente={setModalPaciente}
+        />
+      )}
 
       <Pressable
         style={styles.btnNuevaCita}
